@@ -8,7 +8,7 @@ library_name: onnx
 tags:
   - anime
   - manga
-  - nsfw
+  - nsfw-detection
   - content-moderation
   - tinyml
   - edge-ai
