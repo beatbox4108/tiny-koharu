@@ -1,0 +1,62 @@
+{
+  "model_type": "tiny_koharu_v2",
+  "architectures": ["TinyKoharuV2"],
+  "task": "nsfw-scoring",
+  "format": "tkh2-int8 / onnx-e2e / wasm-simd128",
+  "colorspace": "bt601-integer-ycbcr",
+  "score_range": [0.0, 1.0],
+  "rating_targets": {
+    "g": 0.0,
+    "s": 0.3,
+    "q": 0.7,
+    "e": 1.0
+  },
+  "default_variant": "tiny-koharu-30k",
+  "variants": {
+    "tiny-koharu-e2k": {
+      "img_size": 128,
+      "in_channels": 3,
+      "channels": [8, 12, 14],
+      "params": 1981,
+      "tkh2": "models/tiny-koharu-e2k.tkh2",
+      "onnx": "onnx/tiny-koharu-e2k.onnx",
+      "wasm": "wasm/tiny-koharu-e2k.wasm"
+    },
+    "tiny-koharu-e2k-comic": {
+      "img_size": 128,
+      "in_channels": 1,
+      "channels": [8, 12, 14],
+      "params": 1837,
+      "tkh2": "models/tiny-koharu-e2k-comic.tkh2",
+      "onnx": "onnx/tiny-koharu-e2k-comic.onnx",
+      "wasm": "wasm/tiny-koharu-e2k-comic.wasm"
+    },
+    "tiny-koharu-e8k": {
+      "img_size": 128,
+      "in_channels": 3,
+      "channels": [16, 30, 42],
+      "params": 8001,
+      "tkh2": "models/tiny-koharu-e8k.tkh2",
+      "onnx": "onnx/tiny-koharu-e8k.onnx",
+      "wasm": "wasm/tiny-koharu-e8k.wasm"
+    },
+    "tiny-koharu-30k": {
+      "img_size": 256,
+      "in_channels": 3,
+      "channels": [32, 64, 96],
+      "params": 29377,
+      "tkh2": "models/tiny-koharu-30k.tkh2",
+      "onnx": "onnx/tiny-koharu-30k.onnx",
+      "wasm": "wasm/tiny-koharu-30k.wasm"
+    },
+    "tiny-koharu-120k": {
+      "img_size": 256,
+      "in_channels": 3,
+      "channels": [64, 128, 224],
+      "params": 120577,
+      "tkh2": "models/tiny-koharu-120k.tkh2",
+      "onnx": "onnx/tiny-koharu-120k.onnx",
+      "wasm": "wasm/tiny-koharu-120k.wasm"
+    }
+  }
+}

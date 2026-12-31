@@ -103,12 +103,19 @@ Measured end-to-end including `RGB uint8 -> YCbCr` conversion on **Intel Core i7
 All `.onnx` models accept raw resized RGB `uint8` tensors of shape `[batch, H, W, 3]` and output `float32` scores `[batch]`:
 
 ```python
+import json
 import numpy as np
 import onnxruntime as ort
+from huggingface_hub import hf_hub_download
 from PIL import Image
 
-sess = ort.InferenceSession("onnx/tiny-koharu-30k.onnx", providers=["CPUExecutionProvider"])
-rgb = np.asarray(Image.open("sample.png").convert("RGB").resize((256, 256)), dtype=np.uint8)
+cfg = json.load(open(hf_hub_download("beayon/tiny-koharu", "config.json")))
+spec = cfg["variants"]["tiny-koharu-30k"]
+model_path = hf_hub_download("beayon/tiny-koharu", spec["onnx"])
+
+sess = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
+sz = spec["img_size"]
+rgb = np.asarray(Image.open("sample.png").convert("RGB").resize((sz, sz)), dtype=np.uint8)
 score = float(sess.run(["score"], {"rgb_u8": rgb[None]})[0][0])
 print(f"NSFW score: {score:.4f}")
 ```
