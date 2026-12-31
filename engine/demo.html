@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tiny-koharu — Ultra-Tiny Wasm Anime NSFW Scorer</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181c26;
+      --border: #2a3142;
+      --text: #e6ebf5;
+      --muted: #8b95ab;
+      --accent: #7c6cff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 640px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.6rem;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .model-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+    }
+    .model-bar select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .badge {
+      background: #202636;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: #c8d2e6;
+    }
+    .dropzone {
+      background: var(--card);
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: #1d2133;
+    }
+    .result {
+      margin-top: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: none;
+    }
+    .row {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+    #preview {
+      width: 128px;
+      height: 128px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #fff;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .score-num {
+      font-size: 2.4rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .label {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .bar-bg {
+      margin-top: 12px;
+      height: 10px;
+      background: #262d3f;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+    .meta {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>tiny-koharu</h1>
+    <div class="sub">超極小アニメイラスト NSFW スコアラー（ブラウザ内 WebAssembly 完全ローカル推論）</div>
+    <div class="badges" id="badges">
+      <span class="badge" id="wasm-size">Wasm: loading...</span>
+      <span class="badge" id="model-size">Model: ...</span>
+      <span class="badge">Input: 128×128 RGB → YCbCr</span>
+    </div>
+
+    <div class="model-bar">
+      <label for="modelSelect">モデル:</label>
+      <select id="modelSelect">
+        <option value="./tiny_koharu.wasm">2KB 万能混合 60p (Wasm 5.7 KB / AUC 0.951 &amp; 0.911)</option>
+        <option value="./tiny_koharu_8kb.wasm">8KB 万能混合 60p (Wasm 11.6 KB ≤16KB / AUC 0.973 &amp; 0.948)</option>
+        <option value="./tiny_koharu_32kb.wasm">32KB 万能混合 60p (Wasm 32.5 KB / AUC 0.982 &amp; 0.987)</option>
+        <option value="./tiny_koharu_128kb.wasm">128KB 万能混合 60p (Wasm 121.5 KB / AUC 0.988 &amp; 0.982)</option>
+        <option value="./tiny_koharu_color.wasm">2KB カラー専用 60p (Wasm 5.7 KB / Color AUC 0.953)</option>
+        <option value="./tiny_koharu_comic.wasm">2KB コミック専用 60p (Wasm 5.6 KB / Manga AUC 0.916)</option>
+      </select>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <div>ここに画像をドラッグ＆ドロップ（またはクリックして選択）</div>
+      <div style="color: var(--muted); font-size: 0.82rem; margin-top: 6px;">画像はサーバーに送信されず、ブラウザ内 Wasm のみで推論されます</div>
+      <input type="file" id="fileInput" accept="image/*" hidden />
+    </div>
+
+    <div class="result" id="result">
+      <div class="row">
+        <canvas id="preview" width="128" height="128"></canvas>
+        <div style="flex: 1;">
+          <div class="score-num" id="scoreNum">0.000</div>
+          <span class="label" id="scoreLabel">-</span>
+          <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+          <div class="meta" id="metaInfo"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IMG_SIZE = 128;
+    let wasm = null;
+    let lastFile = null;
+    const wasmCache = new Map();
+
+    async function initWasm(url) {
+      let entry = wasmCache.get(url);
+      if (!entry) {
+        const resp = await fetch(url);
+        const bytes = await resp.arrayBuffer();
+        const { instance } = await WebAssembly.instantiate(bytes, {});
+        entry = { exports: instance.exports, size: bytes.byteLength };
+        wasmCache.set(url, entry);
+      }
+      wasm = entry.exports;
+      document.getElementById("wasm-size").textContent =
+        `Total Wasm (Engine+Model): ${entry.size.toLocaleString()} bytes (${(entry.size / 1024).toFixed(2)} KB)`;
+      if (wasm.tkh_get_model_size) {
+        document.getElementById("model-size").textContent =
+          `Embedded Model: ${wasm.tkh_get_model_size().toLocaleString()} bytes`;
+      }
+      if (lastFile) {
+        await scoreFile(lastFile);
+      }
+    }
+
+    function classify(score) {
+      if (score < 0.20) return { text: "SAFE (Auto-Pass)", color: "#22c55e", bg: "#143522" };
+      if (score < 0.50) return { text: "SENSITIVE", color: "#eab308", bg: "#3a3014" };
+      if (score < 0.75) return { text: "QUESTIONABLE", color: "#f97316", bg: "#3d2414" };
+      return { text: "EXPLICIT", color: "#ef4444", bg: "#3d161b" };
+    }
+
+    async function scoreFile(file) {
+      lastFile = file;
+      if (!wasm) return;
+      const bmp = await createImageBitmap(file);
+      const canvas = document.getElementById("preview");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      // White background (matches training preprocessing for transparent PNGs)
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, IMG_SIZE, IMG_SIZE);
+      ctx.drawImage(bmp, 0, 0, IMG_SIZE, IMG_SIZE);
+      bmp.close();
+
+      const rgba = ctx.getImageData(0, 0, IMG_SIZE, IMG_SIZE).data;
+      const ptr = wasm.tkh_get_input_buffer();
+      const dst = new Uint8Array(wasm.memory.buffer, ptr, IMG_SIZE * IMG_SIZE * 3);
+      for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+        dst[j]     = rgba[i];
+        dst[j + 1] = rgba[i + 1];
+        dst[j + 2] = rgba[i + 2];
+      }
+
+      const t0 = performance.now();
+      const score = wasm.tkh_score(IMG_SIZE);
+      const dt = performance.now() - t0;
+
+      const cls = classify(score);
+      document.getElementById("result").style.display = "block";
+      document.getElementById("scoreNum").textContent = score.toFixed(4);
+      const lbl = document.getElementById("scoreLabel");
+      lbl.textContent = cls.text;
+      lbl.style.color = cls.color;
+      lbl.style.background = cls.bg;
+
+      const bar = document.getElementById("barFill");
+      bar.style.width = `${Math.max(0, Math.min(100, score * 100)).toFixed(1)}%`;
+      bar.style.background = cls.color;
+
+      document.getElementById("metaInfo").textContent =
+        `File: ${file.name} | Wasm inference: ${dt.toFixed(2)} ms`;
+    }
+
+    const dz = document.getElementById("dropzone");
+    const fi = document.getElementById("fileInput");
+    dz.addEventListener("click", () => fi.click());
+    fi.addEventListener("change", (e) => { if (e.target.files[0]) scoreFile(e.target.files[0]); });
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) scoreFile(e.dataTransfer.files[0]);
+    });
+
+    const sel = document.getElementById("modelSelect");
+    sel.addEventListener("change", () => {
+      initWasm(sel.value).catch((err) => {
+        document.getElementById("wasm-size").textContent = "Wasm load error: " + err;
+      });
+    });
+
+    initWasm(sel.value).catch((err) => {
+      document.getElementById("wasm-size").textContent = "Wasm load error: " + err;
+    });
+  </script>
+</body>
+</html>

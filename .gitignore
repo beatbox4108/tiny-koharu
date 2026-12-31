@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Data & Artifacts
+*.npy
+*.npz
+*.tar
+*.parquet
+*.onnx
+*.pt
+*.pth
+*.bin
+checkpoints/
+runs/
+data/
+tmp/
+
+# Build
+build/
+dist/
+*.wasm
+*.o
+*.exe
+*.lib
+*.exp
+*.pdb
+engine/tiny_koharu.dll
+engine/model_weights.h
+tiny_koharu_cuda_bench
+
+# Keep release distribution binaries tracked
+!release/onnx/*.onnx
+!release/wasm/*.wasm
+!release/native/tiny_koharu.dll
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

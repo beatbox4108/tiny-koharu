@@ -1,0 +1,24 @@
+[project]
+name = "tiny-koharu"
+version = "0.1.0"
+description = "Ultra-tiny anime NSFW scorer (<=2KB model, <=16KB Wasm/C engine+model)"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "torch>=2.11.0",
+    "torchvision>=0.26.0",
+    "onnxruntime-gpu>=1.20.0,<1.25",
+    "huggingface-hub>=0.30.0",
+    "pyarrow>=19.0.0",
+    "numpy>=2.2.0",
+    "pillow>=11.0.0",
+    "tqdm>=4.67.0",
+    "timm>=1.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
